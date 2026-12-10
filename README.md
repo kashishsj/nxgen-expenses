@@ -50,6 +50,8 @@ The database has a unique partial index allowing only one admin. Promoting anoth
 
 For local email confirmation, add `http://localhost:8000` to **Authentication → URL Configuration → Redirect URLs**. For GitHub Pages, add the deployed HTTPS origin and set it as the site URL. In the GitHub repository, add Actions secrets named `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the project URL and anon/publishable key from Supabase), then run the **Deploy NXGen Expenses** workflow or push to `main`. The workflow writes a deployment-only `config.js` from those secrets before publishing. Confirm the workflow completed successfully and the GitHub Pages environment has the new deployment. Never store a service-role or secret key in GitHub Pages configuration.
 
+For Render Static Site, set the **Build Command** to `node render-build.js` and the **Publish Directory** to `.`. The script accepts either `SUPABASE_URL` / `SUPABASE_ANON_KEY` or Supabase's `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` variable names. It also accepts copied `NAME=value` entries and stops the build with a clear error if a value is missing or invalid. In Supabase Auth URL Configuration, allow the Render HTTPS origin.
+
 ## How the app is organized
 
 - `index.html` contains the sign-in/registration screen, member and admin dashboards, transaction list, and entry dialog.
