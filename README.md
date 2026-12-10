@@ -8,7 +8,16 @@ A responsive team expense and earnings tracker built with HTML, CSS, JavaScript,
 2. In the project dashboard, open **SQL Editor → New query**.
 3. Open `schema.sql`, copy all of it into the editor, and click **Run**. This creates the tables, indexes, registration trigger, and RLS policies.
 4. Find your project URL and anon/publishable key in **Project Settings → API** (the key is safe for a browser app when RLS is enabled). Never use a `service_role` or secret key in this project.
-5. Open `app.js` and replace `YOUR_SUPABASE_PROJECT_URL` and `YOUR_SUPABASE_ANON_KEY` at the top with the values from Supabase.
+5. For local development, create a `config.js` file in the project root containing:
+
+```js
+window.NXGEN_CONFIG = {
+  supabaseUrl: 'https://YOUR_PROJECT_REF.supabase.co',
+  supabaseAnonKey: 'YOUR_SUPABASE_ANON_KEY'
+};
+```
+
+`config.js` is intentionally not committed; the app displays a setup message when it is missing.
 
 ## 2. Start the app locally
 
@@ -39,7 +48,7 @@ The database has a unique partial index allowing only one admin. Promoting anoth
 
 ## 4. Configure email and deployment
 
-For local email confirmation, add `http://localhost:8000` to **Authentication → URL Configuration → Redirect URLs**. For a hosted app, add its HTTPS origin and set it as the site URL. Deploy the static files (`index.html`, `styles.css`, and `app.js`) to any static host that serves HTTPS; apply the same production URL in Supabase Auth settings. No build step is required.
+For local email confirmation, add `http://localhost:8000` to **Authentication → URL Configuration → Redirect URLs**. For GitHub Pages, add the deployed HTTPS origin and set it as the site URL. In the GitHub repository, add Actions secrets named `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the project URL and anon/publishable key from Supabase), then run the **Deploy NXGen Expenses** workflow or push to `main`. The workflow writes a deployment-only `config.js` from those secrets before publishing. Confirm the workflow completed successfully and the GitHub Pages environment has the new deployment. Never store a service-role or secret key in GitHub Pages configuration.
 
 ## How the app is organized
 

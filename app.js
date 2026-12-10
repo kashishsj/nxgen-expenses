@@ -1,7 +1,7 @@
 /* NXGen Expenses: browser client. The anon key is intended for public clients;
    data access is enforced by the Supabase RLS policies in schema.sql. */
-const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_URL = window.NXGEN_CONFIG?.supabaseUrl || '';
+const SUPABASE_ANON_KEY = window.NXGEN_CONFIG?.supabaseAnonKey || '';
 const CURRENCY = 'INR';
 const EXPENSE_CATEGORIES = ['Food', 'Travel', 'Others'];
 const EARNING_CATEGORIES = ['Salary', 'Reimbursement', 'Other Earnings'];
@@ -84,6 +84,7 @@ async function onAuthSubmit(event) {
 }
 
 async function loadWorkspace(user) {
+  if (!user || currentUser?.id === user.id) return;
   currentUser = user;
   authView.classList.add('hidden'); appView.classList.remove('hidden');
   $('#today-label').textContent = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date());
@@ -115,8 +116,12 @@ async function loadWorkspace(user) {
     renderAll();
   } catch (error) {
     console.error(error);
-    showToast(`Could not load workspace: ${friendlyError(error)}`, true);
-    if (/row-level security|permission|not allowed/i.test(error.message || '')) showToast('Your account could not access this workspace. Check your profile and Supabase RLS setup.', true);
+    currentUser = null; currentProfile = null; allTransactions = []; allProfiles = [];
+    appView.classList.add('hidden'); authView.classList.remove('hidden');
+    const detail = /row-level security|permission|not allowed/i.test(error.message || '')
+      ? 'Your account could not access its profile. Check that schema.sql was applied and the profile exists.'
+      : `Signed in, but the workspace could not load: ${friendlyError(error)}`;
+    showNotice($('#auth-message'), detail);
   }
 }
 function greeting() { const hour = new Date().getHours(); return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'; }
@@ -310,16 +315,19 @@ function bindEvents() {
 
 function init() {
   bindEvents(); setAuthMode('login');
-  if (SUPABASE_URL.startsWith('YOUR_') || SUPABASE_ANON_KEY.startsWith('YOUR_')) {
-    $('#config-note').textContent = 'Setup required: add your Supabase project URL and anon key near the top of app.js. See README.md for exact steps.';
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    $('#config-note').textContent = 'Supabase is not configured for this deployment. Set SUPABASE_URL and SUPABASE_ANON_KEY in your hosting service, then rebuild and redeploy.';
     $('#config-note').classList.remove('hidden'); $('#auth-submit').disabled = true; $('#auth-switch').disabled = true; return;
   }
   if (!window.supabase?.createClient) { showNotice($('#auth-message'), 'Could not load the Supabase client. Check your internet connection and refresh.'); return; }
   supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   supabase.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_OUT') { currentUser = null; appView.classList.add('hidden'); authView.classList.remove('hidden'); }
-    if (event === 'SIGNED_IN' && session?.user && !currentUser) loadWorkspace(session.user);
+    if (event === 'SIGNED_OUT') { currentUser = null; currentProfile = null; appView.classList.add('hidden'); authView.classList.remove('hidden'); }
+    if (event === 'SIGNED_IN' && session?.user && !currentProfile) loadWorkspace(session.user);
   });
-  supabase.auth.getSession().then(({ data: { session } }) => { if (session) loadWorkspace(session.user); });
+  supabase.auth.getSession().then(({ data: { session }, error }) => {
+    if (error) showNotice($('#auth-message'), friendlyError(error));
+    else if (session?.user && !currentProfile) loadWorkspace(session.user);
+  }).catch((error) => showNotice($('#auth-message'), friendlyError(error)));
 }
 document.addEventListener('DOMContentLoaded', init);

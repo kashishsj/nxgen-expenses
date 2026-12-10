@@ -25,6 +25,12 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Create Supabase deployment config
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          node -e 'const fs=require("fs"); fs.writeFileSync("config.js", `window.NXGEN_CONFIG = ${JSON.stringify({supabaseUrl: process.env.SUPABASE_URL || "", supabaseAnonKey: process.env.SUPABASE_ANON_KEY || ""})};\n`);'
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
